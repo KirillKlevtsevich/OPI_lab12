@@ -44,33 +44,31 @@ static void addColorToBuf(int color, bool isBg)
     else      outPos += std::sprintf(outBuf + outPos, "\033[38;2;%d;%d;%dm", r, g, b);
 }
 
-// Собираем весь кадр в один массив outBuf и выводим его ОДНИМ вызовом
+// Собираем весь кадр в один массив outBuf и выводим его ОДНИМ вызовом.
+// Каждый пиксель поля рисуется блоком "\xe2\x96\x88" (█) шириной SCALE символов,
+// поэтому изображение на экране увеличено в SCALE раз по обеим осям.
 void renderFrame(int score, int misses)
 {
     outPos = 0;
     outPos += std::sprintf(outBuf + outPos, "\033[H");
 
-    for (int y = 0; y < H; y += 2)
+    for (int y = 0; y < H; y++)
     {
-        int lastTop = -1;
-        int lastBot = -1;
+        int last = -1;
         for (int x = 0; x < W; x++)
         {
-            int top = screenBuf[y][x];
-            int bot = screenBuf[y + 1][x];
+            int color = screenBuf[y][x];
 
             // Меняем цвет только если он отличается от предыдущего пикселя
-            if (top != lastTop)
+            if (color != last)
             {
-                addColorToBuf(top, true);
-                lastTop = top;
+                addColorToBuf(color, false);
+                last = color;
             }
-            if (bot != lastBot)
+            for (int s = 0; s < SCALE; s++)
             {
-                addColorToBuf(bot, false);
-                lastBot = bot;
+                outPos += std::sprintf(outBuf + outPos, "\xe2\x96\x88"); // █
             }
-            outPos += std::sprintf(outBuf + outPos, "\xe2\x96\x84"); // ▄
         }
         outPos += std::sprintf(outBuf + outPos, "\033[0m\n");
     }

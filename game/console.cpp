@@ -78,8 +78,10 @@ void readInput(InputState &input)
         }
         if (rec[i].EventType == MOUSE_EVENT)
         {
-            input.mouseX = rec[i].Event.MouseEvent.dwMousePosition.X;
-            input.mouseY = rec[i].Event.MouseEvent.dwMousePosition.Y * 2;
+            // Переводим координаты консоли в координаты игрового поля
+            // с учётом увеличенного масштаба отрисовки
+            input.mouseX = rec[i].Event.MouseEvent.dwMousePosition.X / SCALE;
+            input.mouseY = rec[i].Event.MouseEvent.dwMousePosition.Y;
             if (input.mouseX < 0) input.mouseX = 0;
             if (input.mouseX >= W) input.mouseX = W - 1;
             if (input.mouseY < 0) input.mouseY = 0;
@@ -106,8 +108,10 @@ void readInput(InputState &input)
             char type;
             if (std::sscanf(&buf[i + 3], "%d;%d;%d%c%n", &btn, &x, &y, &type, &len) == 4)
             {
-                input.mouseX = x - 1;
-                input.mouseY = (y - 1) * 2;
+                // Переводим координаты консоли в координаты игрового поля
+                // с учётом увеличенного масштаба отрисовки
+                input.mouseX = (x - 1) / SCALE;
+                input.mouseY = y - 1;
                 if (input.mouseX < 0) input.mouseX = 0;
                 if (input.mouseX >= W) input.mouseX = W - 1;
                 if (input.mouseY < 0) input.mouseY = 0;
