@@ -23,7 +23,10 @@ enum Color
 // Модуль экрана: кадровый буфер и вывод кадра в консоль
 void clearScreen(int color);
 void setPixel(int x, int y, int color);
-int getScale();
+
+// Размер поля на экране в логических пикселях (поле растянуто на всё окно)
+void getFieldSize(int &outW, int &outH);
+
 void renderFrame(int score, int misses);
 
 #endif

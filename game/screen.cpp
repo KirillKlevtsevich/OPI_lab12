@@ -46,32 +46,28 @@ static void addColorToBuf(int color, bool isBg)
     else      outPos += std::sprintf(outStorage.data() + outPos, "\033[38;2;%d;%d;%dm", r, g, b);
 }
 
-// Подбираем масштаб так, чтобы игровое поле целиком помещалось в окно консоли.
-// По ширине: W пикселей занимают W*scale символов.
-// По высоте: H пикселей занимают H*scale/2 строк (по 2 пикселя в строке)
-// плюс 2 строки под счёт очков и подсказку.
-int getScale()
+// Поле растягивается на всё окно консоли, кроме двух нижних строк
+// (строка счёта и строка подсказки). Каждая текстовая строка вмещает
+// 2 логических пикселя по вертикали.
+void getFieldSize(int &outW, int &outH)
 {
     int cols = getConsoleCols();
     int rows = getConsoleRows();
 
-    int byWidth = cols / W;
-    int byHeight = (rows - 2) * 2 / H;
-
-    int scale = byWidth < byHeight ? byWidth : byHeight;
-    if (scale < 1) scale = 1;
-    return scale;
+    outW = cols > 0 ? cols : W;
+    int textRows = rows - 2;
+    if (textRows < 1) textRows = 1;
+    outH = textRows * 2;
 }
 
 // Собираем весь кадр в один массив outStorage и выводим его ОДНИМ вызовом.
-// Каждый пиксель поля растягивается в scale раз по обеим осям
-// (по горизонтали - scale символов, по вертикали - scale/2 строк).
+// Поле растягивается на весь экран: каждый символ кадра берётся из
+// ближайшего пикселя поля (масштабирование методом ближайшего соседа).
 void renderFrame(int score, int misses)
 {
-    int scale = getScale();
-    int outW = W * scale;
-    int outH = H * scale;
-    int textRows = (outH + 1) / 2;
+    int outW, outH;
+    getFieldSize(outW, outH);
+    int textRows = outH / 2;
 
     // Запас: на каждую ячейку максимум два цветовых кода и сам символ
     size_t need = (size_t)outW * textRows * 48 + 512;
@@ -82,15 +78,16 @@ void renderFrame(int score, int misses)
 
     for (int oy = 0; oy < outH; oy += 2)
     {
-        int srcTop = oy / scale;
-        int srcBot = (oy + 1) / scale;
+        int srcTop = oy * H / outH;
+        int srcBot = (oy + 1) * H / outH;
+        if (srcTop >= H) srcTop = H - 1;
         if (srcBot >= H) srcBot = H - 1;
 
         int lastTop = -1;
         int lastBot = -1;
         for (int ox = 0; ox < outW; ox++)
         {
-            int srcX = ox / scale;
+            int srcX = ox * W / outW;
             int top = screenBuf[srcTop][srcX];
             int bot = screenBuf[srcBot][srcX];
 
