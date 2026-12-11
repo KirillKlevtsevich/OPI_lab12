@@ -14,6 +14,11 @@ struct InputState
 void initConsole();
 void closeConsole();
 void waitMs(int ms);
+
+// Текущий размер окна консоли (в символах)
+int getConsoleCols();
+int getConsoleRows();
+
 void readInput(InputState &input);
 
 #endif

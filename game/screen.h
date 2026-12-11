@@ -5,9 +5,6 @@
 const int W = 48;
 const int H = 30;
 
-// Масштаб вывода: каждый пиксель поля занимает SCALE символов в ширину
-const int SCALE = 2;
-
 // Палитра цветов, используемая при отрисовке кадра
 enum Color
 {
@@ -26,6 +23,7 @@ enum Color
 // Модуль экрана: кадровый буфер и вывод кадра в консоль
 void clearScreen(int color);
 void setPixel(int x, int y, int color);
+int getScale();
 void renderFrame(int score, int misses);
 
 #endif

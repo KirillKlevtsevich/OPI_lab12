@@ -10,6 +10,7 @@ static DWORD origIn, origOut;
 #include <termios.h>
 #include <unistd.h>
 #include <fcntl.h>
+#include <sys/ioctl.h>
 static termios origTerm;
 #endif
 
@@ -56,6 +57,44 @@ void waitMs(int ms)
 #endif
 }
 
+int getConsoleCols()
+{
+#ifdef _WIN32
+    CONSOLE_SCREEN_BUFFER_INFO info;
+    if (GetConsoleScreenBufferInfo(hOut, &info))
+    {
+        return info.srWindow.Right - info.srWindow.Left + 1;
+    }
+    return 80;
+#else
+    winsize ws;
+    if (ioctl(STDOUT_FILENO, TIOCGWINSZ, &ws) == 0 && ws.ws_col > 0)
+    {
+        return ws.ws_col;
+    }
+    return 80;
+#endif
+}
+
+int getConsoleRows()
+{
+#ifdef _WIN32
+    CONSOLE_SCREEN_BUFFER_INFO info;
+    if (GetConsoleScreenBufferInfo(hOut, &info))
+    {
+        return info.srWindow.Bottom - info.srWindow.Top + 1;
+    }
+    return 25;
+#else
+    winsize ws;
+    if (ioctl(STDOUT_FILENO, TIOCGWINSZ, &ws) == 0 && ws.ws_row > 0)
+    {
+        return ws.ws_row;
+    }
+    return 25;
+#endif
+}
+
 void readInput(InputState &input)
 {
     input.leftClick = false;
@@ -79,9 +118,10 @@ void readInput(InputState &input)
         if (rec[i].EventType == MOUSE_EVENT)
         {
             // Переводим координаты консоли в координаты игрового поля
-            // с учётом увеличенного масштаба отрисовки
-            input.mouseX = rec[i].Event.MouseEvent.dwMousePosition.X / SCALE;
-            input.mouseY = rec[i].Event.MouseEvent.dwMousePosition.Y;
+            // с учётом текущего масштаба отрисовки
+            int scale = getScale();
+            input.mouseX = rec[i].Event.MouseEvent.dwMousePosition.X / scale;
+            input.mouseY = rec[i].Event.MouseEvent.dwMousePosition.Y * 2 / scale;
             if (input.mouseX < 0) input.mouseX = 0;
             if (input.mouseX >= W) input.mouseX = W - 1;
             if (input.mouseY < 0) input.mouseY = 0;
@@ -109,9 +149,10 @@ void readInput(InputState &input)
             if (std::sscanf(&buf[i + 3], "%d;%d;%d%c%n", &btn, &x, &y, &type, &len) == 4)
             {
                 // Переводим координаты консоли в координаты игрового поля
-                // с учётом увеличенного масштаба отрисовки
-                input.mouseX = (x - 1) / SCALE;
-                input.mouseY = y - 1;
+                // с учётом текущего масштаба отрисовки
+                int scale = getScale();
+                input.mouseX = (x - 1) / scale;
+                input.mouseY = (y - 1) * 2 / scale;
                 if (input.mouseX < 0) input.mouseX = 0;
                 if (input.mouseX >= W) input.mouseX = W - 1;
                 if (input.mouseY < 0) input.mouseY = 0;

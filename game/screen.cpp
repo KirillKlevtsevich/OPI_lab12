@@ -1,10 +1,12 @@
 ﻿#include "screen.h"
+#include "console.h"
 #include <cstdio>
+#include <vector>
 
 static int screenBuf[H][W];
 
-// Большой текстовый буфер для всего кадра целиком
-static char outBuf[65536];
+// Динамический буфер для всего кадра целиком (размер зависит от масштаба)
+static std::vector<char> outStorage;
 static int outPos = 0;
 
 void clearScreen(int color)
@@ -40,42 +42,77 @@ static void addColorToBuf(int color, bool isBg)
         case FLASH:       r = 255; g = 255; b = 255; break;
     }
 
-    if (isBg) outPos += std::sprintf(outBuf + outPos, "\033[48;2;%d;%d;%dm", r, g, b);
-    else      outPos += std::sprintf(outBuf + outPos, "\033[38;2;%d;%d;%dm", r, g, b);
+    if (isBg) outPos += std::sprintf(outStorage.data() + outPos, "\033[48;2;%d;%d;%dm", r, g, b);
+    else      outPos += std::sprintf(outStorage.data() + outPos, "\033[38;2;%d;%d;%dm", r, g, b);
 }
 
-// Собираем весь кадр в один массив outBuf и выводим его ОДНИМ вызовом.
-// Каждый пиксель поля рисуется блоком "\xe2\x96\x88" (█) шириной SCALE символов,
-// поэтому изображение на экране увеличено в SCALE раз по обеим осям.
+// Подбираем масштаб так, чтобы игровое поле целиком помещалось в окно консоли.
+// По ширине: W пикселей занимают W*scale символов.
+// По высоте: H пикселей занимают H*scale/2 строк (по 2 пикселя в строке)
+// плюс 2 строки под счёт очков и подсказку.
+int getScale()
+{
+    int cols = getConsoleCols();
+    int rows = getConsoleRows();
+
+    int byWidth = cols / W;
+    int byHeight = (rows - 2) * 2 / H;
+
+    int scale = byWidth < byHeight ? byWidth : byHeight;
+    if (scale < 1) scale = 1;
+    return scale;
+}
+
+// Собираем весь кадр в один массив outStorage и выводим его ОДНИМ вызовом.
+// Каждый пиксель поля растягивается в scale раз по обеим осям
+// (по горизонтали - scale символов, по вертикали - scale/2 строк).
 void renderFrame(int score, int misses)
 {
-    outPos = 0;
-    outPos += std::sprintf(outBuf + outPos, "\033[H");
+    int scale = getScale();
+    int outW = W * scale;
+    int outH = H * scale;
+    int textRows = (outH + 1) / 2;
 
-    for (int y = 0; y < H; y++)
+    // Запас: на каждую ячейку максимум два цветовых кода и сам символ
+    size_t need = (size_t)outW * textRows * 48 + 512;
+    if (outStorage.size() < need) outStorage.resize(need);
+
+    outPos = 0;
+    outPos += std::sprintf(outStorage.data() + outPos, "\033[H");
+
+    for (int oy = 0; oy < outH; oy += 2)
     {
-        int last = -1;
-        for (int x = 0; x < W; x++)
+        int srcTop = oy / scale;
+        int srcBot = (oy + 1) / scale;
+        if (srcBot >= H) srcBot = H - 1;
+
+        int lastTop = -1;
+        int lastBot = -1;
+        for (int ox = 0; ox < outW; ox++)
         {
-            int color = screenBuf[y][x];
+            int srcX = ox / scale;
+            int top = screenBuf[srcTop][srcX];
+            int bot = screenBuf[srcBot][srcX];
 
             // Меняем цвет только если он отличается от предыдущего пикселя
-            if (color != last)
+            if (top != lastTop)
             {
-                addColorToBuf(color, false);
-                last = color;
+                addColorToBuf(top, true);
+                lastTop = top;
             }
-            for (int s = 0; s < SCALE; s++)
+            if (bot != lastBot)
             {
-                outPos += std::sprintf(outBuf + outPos, "\xe2\x96\x88"); // █
+                addColorToBuf(bot, false);
+                lastBot = bot;
             }
+            outPos += std::sprintf(outStorage.data() + outPos, "\xe2\x96\x84"); // ▄
         }
-        outPos += std::sprintf(outBuf + outPos, "\033[0m\n");
+        outPos += std::sprintf(outStorage.data() + outPos, "\033[0m\n");
     }
 
-    outPos += std::sprintf(outBuf + outPos, "\033[0mСБИТО: %d | УЛЕТЕЛО: %d\n", score, misses);
-    outPos += std::sprintf(outBuf + outPos, "[Мышь] - Прицел | [ЛКМ] - Выстрел | [ПКМ / Q] - Выход");
+    outPos += std::sprintf(outStorage.data() + outPos, "\033[0mСБИТО: %d | УЛЕТЕЛО: %d\n", score, misses);
+    outPos += std::sprintf(outStorage.data() + outPos, "[Мышь] - Прицел | [ЛКМ] - Выстрел | [ПКМ / Q] - Выход");
 
-    std::fwrite(outBuf, 1, outPos, stdout);
+    std::fwrite(outStorage.data(), 1, outPos, stdout);
     std::fflush(stdout);
 }
