@@ -18,26 +18,19 @@ InputState input;
 
 void drawCrosshair()
 {
-    setPixel(input.mouseX - 2, input.mouseY, CROSSHAIR);
-    setPixel(input.mouseX - 1, input.mouseY, CROSSHAIR);
-    setPixel(input.mouseX + 1, input.mouseY, CROSSHAIR);
-    setPixel(input.mouseX + 2, input.mouseY, CROSSHAIR);
-    setPixel(input.mouseX, input.mouseY - 2, CROSSHAIR);
-    setPixel(input.mouseX, input.mouseY - 1, CROSSHAIR);
-    setPixel(input.mouseX, input.mouseY + 1, CROSSHAIR);
-    setPixel(input.mouseX, input.mouseY + 2, CROSSHAIR);
+    for (int d = -2; d <= 2; d++)
+    {
+        if (d == 0) continue;
+        setPixel(input.mouseX + d, input.mouseY, CROSSHAIR);
+        setPixel(input.mouseX, input.mouseY + d, CROSSHAIR);
+    }
 }
 
 void handleClick()
 {
-    if (input.leftClick)
-    {
-        flashFrames = 1;
-        if (hitDuck(duck, input.mouseX, input.mouseY))
-        {
-            score++;
-        }
-    }
+    if (!input.leftClick) return;
+    flashFrames = 2;
+    if (hitDuck(duck, input.mouseX, input.mouseY)) score++;
 }
 
 void drawGame()
@@ -53,7 +46,6 @@ void drawGame()
         drawDuck(duck);
         drawForeground();
     }
-
     drawCrosshair();
 }
 } // namespace
