@@ -43,8 +43,8 @@ void drawGame()
     else
     {
         drawBackground();
-        drawForeground();
         drawDuck(duck);
+        drawForeground();
     }
     drawCrosshair();
 }
