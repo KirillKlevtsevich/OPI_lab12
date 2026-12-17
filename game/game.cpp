@@ -80,6 +80,6 @@ void runGame()
         drawGame();
         renderFrame(score, misses);
 
-        waitMs(34);
+        waitMs(35);
     }
 }
