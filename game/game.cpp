@@ -29,7 +29,7 @@ void drawCrosshair()
 void handleClick()
 {
     if (!input.leftClick) return;
-    flashFrames = 2;
+    flashFrames = 1;
     if (hitDuck(duck, input.mouseX, input.mouseY)) score++;
 }
 
