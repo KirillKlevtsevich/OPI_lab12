@@ -18,7 +18,7 @@ InputState input;
 
 void drawCrosshair()
 {
-    for (int d = -2; d < 2; d++)
+    for (int d = -2; d <= 2; d++)
     {
         if (d == 0) continue;
         setPixel(input.mouseX + d, input.mouseY, CROSSHAIR);
