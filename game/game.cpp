@@ -56,7 +56,7 @@ void initGame()
     initWorld();
     spawnDuck(duck);
 
-    input.mouseX = W / 2 + 1;
+    input.mouseX = W / 2;
     input.mouseY = H / 2;
     input.leftClick = false;
     input.quit = false;
